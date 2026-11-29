@@ -27,6 +27,7 @@ from .KinisiCommands import (
     SET_FEEDBACK_SOURCE, GET_FEEDBACK_SOURCE_STATUS, GET_FEEDBACK_SOURCE_VECTOR, SET_FEEDBACK_FUSION_MOUNT, GET_FEEDBACK_FUSION_MOUNT,
     SET_IMU_TRACKING, GET_IMU_TRACKING_STATUS, GET_IMU_TRACKING_VECTOR, GET_IMU_TRACKING_CONFIGURATION,
     SET_FUSION_EXPERIMENT, GET_FUSION_STATUS, GET_FUSION_VECTOR, GET_FUSION_CONFIGURATION,
+    INITIALIZE_GPIO_PIN, SET_GPIO_PIN_STATE, GET_GPIO_PIN_STATE, TOGGLE_GPIO_PIN_STATE,
     SAVE_CONFIGURATION, GET_CONFIGURATION_FIELD, SET_DRIVER_SLEEP, GET_DRIVER_SLEEP, SET_BOARD_IDLE, GET_BOARD_IDLE,
     SUBSCRIBE, SUBSCRIBE_WITH_MODE, SUBSCRIBE_CONFIGURED, UNSUBSCRIBE, TELEMETRY_EVENT, Topic, SubscriptionMode, SubscriptionTrigger, SubscriptionDelivery, validate_topic, decode_telemetry_event,
 )
@@ -252,9 +253,13 @@ class KinisiController(KinisiCommands):
         """Return whether the connected board can save its setup to FRAM."""
         with self._lock:
             info = self.board_info
-            return (self._ready and self.board_profile is not None and
-                    (info.board_model, info.board_major, info.board_minor, info.board_patch) == (1, 0, 4, 0) and
-                    info.protocol_major == 2 and info.protocol_minor >= 14)
+            profile = self.board_profile
+            if not self.ready or info is None or profile is None or info.protocol_major != 2:
+                return False
+            identity = (info.board_model, info.board_major, info.board_minor, info.board_patch)
+            minimum = {(1, 0, 4, 0): 14, (1, 0, 3, 1): 27}.get(identity)
+            return (minimum is not None and info.protocol_minor >= minimum and
+                    profile.get('capabilities', {}).get('configuration_persistence') is True)
 
     def get_omni_wheel_orientation(self):
         """Read the single wheel position, or the fixed REAR layout on pre-2.26 firmware."""
@@ -635,6 +640,13 @@ class KinisiController(KinisiCommands):
                     raise ProtocolError('Motor current requires a ready protocol 2.7+ controller')
                 if command in (SUBSCRIBE, SUBSCRIBE_WITH_MODE, SUBSCRIBE_CONFIGURED) and self.board_profile is not None and not self.supports_topic(payload[0], payload[1]):
                     raise ProtocolError('This board does not support the selected telemetry source')
+            if command in (INITIALIZE_GPIO_PIN, SET_GPIO_PIN_STATE, GET_GPIO_PIN_STATE, TOGGLE_GPIO_PIN_STATE):
+                info = self.board_info
+                if not self._ready or info is None:
+                    raise ProtocolError('GPIO requires a completed INIT/READY exchange')
+                if ((info.board_model, info.board_major, info.board_minor, info.board_patch) == (1, 0, 3, 1)
+                        and info.protocol_minor < 27):
+                    raise ProtocolError('Nano v0.3.1 GPIO requires protocol 2.27 or newer for the J101 pin mapping')
             orientation_field = command == GET_CONFIGURATION_FIELD and payload in (bytes((7, 0)), bytes((8, 0)))
             if orientation_field or command in (INITIALIZE_MECANUM_PLATFORM_ORIENTED, INITIALIZE_OMNI_PLATFORM_ORIENTED):
                 if not self._ready or self.board_info is None or self.board_info.protocol_major != 2:
@@ -646,7 +658,7 @@ class KinisiController(KinisiCommands):
                         return struct.pack('<d', 0)  # Fixed legacy layout for each platform.
                     raise ProtocolError(f'Oriented initialization requires protocol 2.{required_minor} or newer')
             if command in (SAVE_CONFIGURATION, GET_CONFIGURATION_FIELD) and not orientation_field and not self.supports_configuration_save():
-                raise ProtocolError('Configuration storage requires a ready v0.4 controller running protocol 2.14 or newer')
+                raise ProtocolError('Configuration storage requires a ready v0.4.0 controller on protocol 2.14+ or Nano v0.3.1 on 2.27+')
             if command in (SET_DRIVER_SLEEP, GET_DRIVER_SLEEP) and not self.supports_driver_sleep():
                 raise ProtocolError('Driver sleep requires READY and a supported board: v0.3/Nano protocol 2.17+, v0.4 protocol 2.15+')
             if command in (SET_BOARD_MOUNT, GET_BOARD_MOUNT) and not self.supports_board_mounting():

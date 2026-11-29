@@ -55,7 +55,10 @@ class BoardProfileTests(unittest.TestCase):
         self.assertTrue(nano['power']['driver_sleep'])
         self.assertTrue(nano['power']['board_idle'])
         self.assertEqual(nano['resources'], original['resources'])
-        self.assertIsNone(get_board_profile(identity(3, board_patch=2)))
+        self.assertTrue(nano['capabilities']['configuration_persistence'])
+        self.assertFalse(original['capabilities']['configuration_persistence'])
+        self.assertTrue(get_board_profile(identity(4))['capabilities']['configuration_persistence'])
+        self.assertIsNone(get_board_profile(identity(3, board_patch=99)))
 
     def test_unknown_or_malformed_identity_has_no_fallback(self):
         for info in (None, {}, identity(99), identity(board_patch=1), identity(board_model=2),
@@ -126,6 +129,7 @@ class ProfileUpdaterTests(unittest.TestCase):
             lambda b: b['boards'].append(deepcopy(b['boards'][0])),
             lambda b: b['boards'][0]['board'].update(build_define='MP_V1'),
             lambda b: b['boards'][0]['resources'].update(motors=True),
+            lambda b: b['boards'][4]['capabilities'].update(configuration_persistence=1),
             lambda b: b['boards'][4]['power'].update(driver_sleep=1),
             lambda b: b['boards'][4]['power'].update(board_idle=1),
             lambda b: b['boards'][4]['power'].update(sleep_pin='PB0'),

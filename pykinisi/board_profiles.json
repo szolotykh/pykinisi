@@ -7,6 +7,7 @@
         "revision": "0.1.0"
       },
       "capabilities": {
+        "configuration_persistence": false,
         "fusion_experiment": false,
         "imu_tracking": false,
         "feedback_source_selector": false,
@@ -70,6 +71,7 @@
         "revision": "0.2.0"
       },
       "capabilities": {
+        "configuration_persistence": false,
         "fusion_experiment": false,
         "imu_tracking": false,
         "feedback_source_selector": false,
@@ -133,6 +135,7 @@
         "revision": "0.3.0"
       },
       "capabilities": {
+        "configuration_persistence": false,
         "fusion_experiment": false,
         "imu_tracking": false,
         "feedback_source_selector": false,
@@ -196,6 +199,7 @@
         "revision": "0.3.1"
       },
       "capabilities": {
+        "configuration_persistence": true,
         "fusion_experiment": false,
         "imu_tracking": false,
         "feedback_source_selector": false,
@@ -266,6 +270,7 @@
         "revision": "0.4.0"
       },
       "capabilities": {
+        "configuration_persistence": true,
         "fusion_experiment": true,
         "imu_tracking": true,
         "feedback_source_selector": true,

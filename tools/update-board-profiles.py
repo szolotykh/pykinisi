@@ -35,7 +35,7 @@ def validate(bundle):
                (('imu_geometry',) if 'imu_geometry' in profile else ()) +
                (('capabilities',) if 'capabilities' in profile else ()), 'board profile')
         if 'capabilities' in profile:
-            optional = ('imu_tracking', 'feedback_source_selector', 'feedback_source_health', 'imu_mounting')
+            optional = ('imu_tracking', 'feedback_source_selector', 'feedback_source_health', 'imu_mounting', 'configuration_persistence')
             fields(profile['capabilities'], ('fusion_experiment',) + tuple(key for key in optional if key in profile['capabilities']), 'capabilities')
             for key, value in profile['capabilities'].items():
                 require(type(value) is bool, f'Invalid {key} capability')

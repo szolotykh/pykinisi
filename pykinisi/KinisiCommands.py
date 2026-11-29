@@ -9,7 +9,7 @@ import struct
 from enum import IntEnum, IntFlag
 
 
-PROTOCOL_VERSION = (2, 26, 0)
+PROTOCOL_VERSION = (2, 27, 0)
 
 GET_TEMPERATURE = 0x50
 GET_IMU = 0x51
@@ -2499,7 +2499,7 @@ class KinisiCommands:
         """Stop all motors and motor/platform controllers, then set the board-wide PWM
         frequency. All motors remain stopped. The setting survives motor initialization and
         connection changes. At boot the board uses its default unless it restores an
-        explicitly saved v0.4 configuration.
+        explicitly saved configuration.
 
         frequency_hz: PWM frequency selected from the board-supported enum values.
 
@@ -2514,10 +2514,12 @@ class KinisiCommands:
 
     def save_configuration(self) -> None:
         """Save the complete running platform setup and motor PWM frequency to onboard FRAM.
-        Available on v0.4 with protocol 2.14 or later. ACK confirms a durable save. A
-        subsequent boot restores the setup with outputs stopped. Protocol 2.23+ also saves
-        the applied physical IMU mount and accepts an explicitly configured mount before
-        platform commissioning.
+        Available on Mini v0.4 with protocol 2.14+ and Nano 1.0 (board 0.3.1) with protocol
+        2.27+. On Nano an unreachable FRAM returns SENSOR_NOT_AVAILABLE. A failed journal
+        write or verification returns INTERNAL_ERROR. ACK confirms a durable save. A
+        subsequent boot restores the setup with outputs stopped. Mini protocol 2.23+ also
+        saves the applied physical IMU mount and accepts an explicitly configured mount
+        before platform commissioning.
 
         Controller errors: INVALID_LENGTH, INIT_REQUIRED, CLOCK_NOT_READY,
         SENSOR_NOT_AVAILABLE, PLATFORM_NOT_INITIALIZED, INVALID_ARGUMENT, INTERNAL_ERROR.
@@ -2526,10 +2528,11 @@ class KinisiCommands:
         result = self._request(SAVE_CONFIGURATION, payload, 0)
 
     def get_configuration_field(self, field: int, index: int) -> float:
-        """Read a running configuration field. Fields 0 through 6 require v0.4. Field 7 is
-        available on all boards with protocol 2.25 and a configured mecanum platform. Field
-        8 is available on all boards with protocol 2.26 and a configured Omni platform. Use
-        GET_PWM_FREQUENCY for the board-wide switching frequency.
+        """Read a running configuration field. Fields 0 through 6 require Mini v0.4 or Nano 1.0
+        (board 0.3.1, protocol 2.27+). Field 7 is available on all boards with protocol 2.25
+        and a configured mecanum platform. Field 8 is available on all boards with protocol
+        2.26 and a configured Omni platform. Use GET_PWM_FREQUENCY for the board-wide
+        switching frequency.
 
         field: 0 platform type (0 unconfigured, 1 differential, 2 omni, 3 mecanum), 1 wheel
         diameter, 2 track or length, 3 width or radius, 4 encoder resolution, 5 encoder
@@ -2547,11 +2550,11 @@ class KinisiCommands:
 
     def set_driver_sleep(self, sleeping: int) -> None:
         """Set the board-wide motor inhibit. Entry stops all controllers and blocks new motion.
-        On v0.3 and Nano (protocol 2.17), entry holds each DRV8870 input pair low. Release
-        keeps the inputs low until a fresh drive or explicit short brake. On v0.4 (protocol
-        2.15+), wake verifies retained settings for initialized drivers and leaves outputs
-        stopped. Failed transitions retain the inhibit for explicit retry. Requires READY
-        and a profile supporting driver sleep.
+        On original v0.3 and Nano 0.3.1 (protocol 2.17+), entry holds each DRV8870 input
+        pair low. Release keeps the inputs low until a fresh drive or explicit short brake.
+        On v0.4 (protocol 2.15+), wake verifies retained settings for initialized drivers
+        and leaves outputs stopped. Failed transitions retain the inhibit for explicit
+        retry. Requires READY and a profile supporting driver sleep.
 
         sleeping: 1 to request driver sleep or 0 to wake.
 
@@ -2566,7 +2569,8 @@ class KinisiCommands:
     def get_driver_sleep(self) -> int:
         """Read the software motor inhibit across connections. It clears at boot. A zero
         permits commands and does not establish that each chip is awake. Requires READY and
-        driver sleep support (v0.4 since protocol 2.15, original v0.3 and Nano since 2.17).
+        driver sleep support (v0.4 since protocol 2.15, original v0.3 and Nano 0.3.1 since
+        2.17).
 
         Controller errors: INVALID_LENGTH, INIT_REQUIRED, CLOCK_NOT_READY,
         SENSOR_NOT_AVAILABLE.
@@ -2586,7 +2590,7 @@ class KinisiCommands:
         original v0.3 and Nano both DRV8870 inputs stay low until fresh drive or brake. On
         v0.4, previously active drivers are verified before release. A failed transition
         retains idle and inhibit for explicit retry. Requires READY, an idle-capable profile
-        and protocol 2.18 on v0.3 or Nano, or 2.16 on v0.4.
+        and protocol 2.18 on original v0.3 or Nano 0.3.1, or 2.16 on v0.4.
 
         idle: 1 to enter board idle or 0 to wake the board.
 
@@ -2602,7 +2606,7 @@ class KinisiCommands:
         """Read the shared logical idle request without clearing it. Interrupts can resume the
         CPU while this request remains set. GET_DRIVER_SLEEP reports the effective driver
         inhibit. Idle survives reconnect and clears at reset. Requires READY and board idle
-        support (original v0.3 and Nano since protocol 2.18, v0.4 since 2.16).
+        support (original v0.3 and Nano 0.3.1 since protocol 2.18, v0.4 since 2.16).
 
         Controller errors: INVALID_LENGTH, INIT_REQUIRED, CLOCK_NOT_READY,
         SENSOR_NOT_AVAILABLE.
