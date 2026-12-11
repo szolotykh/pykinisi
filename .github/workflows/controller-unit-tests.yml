@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: szolotykh/kinisi-motor-controller-firmware
-          ref: 468034a656984ba6d9fda41bbb733294dc0f559c
+          ref: 973d1477bfe9e008547062e7bce8d29cc0bb9a5d
           path: kinisi-motor-controller-firmware
           persist-credentials: false
 
